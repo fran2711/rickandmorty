@@ -59,8 +59,10 @@ struct CharacterDetailView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     NavigationStack {
         CharacterDetailView(character: PreviewData.rick)
     }
 }
+#endif

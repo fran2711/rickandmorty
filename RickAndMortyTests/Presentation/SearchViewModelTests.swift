@@ -54,27 +54,20 @@ struct SearchViewModelTests {
         #expect(viewModel.state == .empty)
     }
 
-    @Test("shows an error message when the search fails")
-    func failure() async {
-        let viewModel = makeViewModel(repository: CharacterRepositoryMock(result: .failure(StubError())))
+    /// Each failure maps to a message the user can act on. The API rate-limits bursts with
+    /// HTTP 429: the user should know to wait, not that the app broke.
+    @Test("shows a message that matches why the search failed", arguments: [
+        (StubError() as any Error, SearchViewModel.ErrorMessage.generic),
+        (NetworkError.httpStatus(500), SearchViewModel.ErrorMessage.generic),
+        (NetworkError.httpStatus(429), SearchViewModel.ErrorMessage.rateLimited),
+        (URLError(.notConnectedToInternet), SearchViewModel.ErrorMessage.offline)
+    ])
+    func failureMessage(error: any Error, expectedMessage: String) async {
+        let viewModel = makeViewModel(repository: CharacterRepositoryMock(result: .failure(error)))
 
         await viewModel.search("rick").value
 
-        guard case .failed(let message) = viewModel.state else {
-            Issue.record("Expected failed state, got \(viewModel.state)")
-            return
-        }
-        #expect(message == SearchViewModel.ErrorMessage.generic)
-    }
-
-    /// The API rate-limits bursts with HTTP 429; the user should know to wait, not that the app broke.
-    @Test("explains that the API is rate limiting when it answers 429")
-    func rateLimitedSearch() async {
-        let viewModel = makeViewModel(repository: CharacterRepositoryMock(result: .failure(NetworkError.httpStatus(429))))
-
-        await viewModel.search("rick").value
-
-        #expect(viewModel.state == .failed(SearchViewModel.ErrorMessage.rateLimited))
+        #expect(viewModel.state == .failed(expectedMessage))
     }
 
     @Test("a rate-limited next page keeps the results and explains why it failed")
@@ -150,11 +143,7 @@ struct SearchViewModelTests {
         await viewModel.search("smith").value
 
         await viewModel.loadNextPage()?.value
-        guard case .loaded(let characters, .failed) = viewModel.state else {
-            Issue.record("Expected loaded state with failed next page, got \(viewModel.state)")
-            return
-        }
-        #expect(characters == [Fixtures.rick])
+        #expect(viewModel.state == .loaded(characters: [Fixtures.rick], nextPage: .failed(SearchViewModel.ErrorMessage.generic)))
 
         await viewModel.loadNextPage()?.value
         #expect(viewModel.state == .loaded(characters: [Fixtures.rick, Fixtures.morty], nextPage: .none))

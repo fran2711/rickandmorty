@@ -91,6 +91,9 @@ actor CachedImageLoader {
         activeDownloads -= 1
     }
 
+    /// `@concurrent` keeps network and JPEG decoding off this actor (and off the main actor)
+    /// even if `NonisolatedNonsendingByDefault` is enabled for the project later on.
+    @concurrent
     private static func download(_ url: URL, using client: HTTPClient) async throws -> UIImage {
         let (data, response) = try await client.data(from: url)
         guard (200..<300).contains(response.statusCode) else {
@@ -103,7 +106,12 @@ actor CachedImageLoader {
     }
 }
 
-/// Thin wrapper over `NSCache`, which is thread-safe and evicts under memory pressure.
+/// Thin wrapper over `NSCache`, which evicts under memory pressure.
+///
+/// `@unchecked Sendable` safety invariant: the only stored state is a `private let NSCache`,
+/// which Apple documents as thread-safe (it can be accessed from several threads without locking).
+/// The class must not gain any other mutable state; if it does, protect it with `Mutex` or drop
+/// `@unchecked`. Kept synchronous (not an actor) so views can read cached images on their first frame.
 final class DecodedImageCache: @unchecked Sendable {
     static let defaultCountLimit = 300
 

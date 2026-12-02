@@ -30,7 +30,7 @@ struct UITestingHTTPClient: HTTPClient {
         let query = Self.queryValue(named: "name", in: url) ?? ""
         let page = Self.queryValue(named: "page", in: url).flatMap(Int.init) ?? 1
         let matches = try loadCharacters().filter { character in
-            (character["name"] as? String)?.localizedCaseInsensitiveContains(query) == true
+            (character["name"] as? String)?.localizedStandardContains(query) == true
         }
 
         let start = (page - 1) * Self.pageSize
