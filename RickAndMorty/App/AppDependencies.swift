@@ -7,6 +7,9 @@ import Foundation
 
 /// Composition root: the only place that knows the concrete type of every layer.
 enum AppDependencies {
+    /// One loader for the whole app, so the list and the detail share the same image cache.
+    static let imageLoader: any ImageLoading = CachedImageLoader(client: URLSessionHTTPClient(session: .images))
+
     @MainActor
     static func makeSearchViewModel(launchArguments: [String] = ProcessInfo.processInfo.arguments) -> SearchViewModel {
         let isUITesting = isUITesting(launchArguments)
@@ -36,3 +39,6 @@ enum AppDependencies {
         return URLSessionHTTPClient()
     }
 }
+
+/// The Data-layer loader satisfies what Presentation needs; declared here so neither layer depends on the other.
+extension CachedImageLoader: ImageLoading {}

@@ -14,6 +14,7 @@ struct RickAndMortyApp: App {
     var body: some Scene {
         WindowGroup {
             SearchView(viewModel: searchViewModel)
+                .environment(\.imageLoader, AppDependencies.imageLoader)
         }
     }
 }

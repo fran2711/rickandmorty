@@ -64,7 +64,30 @@ struct SearchViewModelTests {
             Issue.record("Expected failed state, got \(viewModel.state)")
             return
         }
-        #expect(!message.isEmpty)
+        #expect(message == SearchViewModel.ErrorMessage.generic)
+    }
+
+    /// The API rate-limits bursts with HTTP 429; the user should know to wait, not that the app broke.
+    @Test("explains that the API is rate limiting when it answers 429")
+    func rateLimitedSearch() async {
+        let viewModel = makeViewModel(repository: CharacterRepositoryMock(result: .failure(NetworkError.httpStatus(429))))
+
+        await viewModel.search("rick").value
+
+        #expect(viewModel.state == .failed(SearchViewModel.ErrorMessage.rateLimited))
+    }
+
+    @Test("a rate-limited next page keeps the results and explains why it failed")
+    func rateLimitedNextPage() async throws {
+        let viewModel = makeViewModel(repository: CharacterRepositoryMock(results: [
+            .success(Fixtures.page([Fixtures.rick], next: 2)),
+            .failure(NetworkError.httpStatus(429))
+        ]))
+        await viewModel.search("rick").value
+
+        await viewModel.loadNextPage()?.value
+
+        #expect(viewModel.state == .loaded(characters: [Fixtures.rick], nextPage: .failed(SearchViewModel.ErrorMessage.rateLimited)))
     }
 
     @Test("returns to idle without searching when the query is cleared")

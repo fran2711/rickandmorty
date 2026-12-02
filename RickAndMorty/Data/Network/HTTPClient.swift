@@ -22,7 +22,7 @@ protocol HTTPClient: Sendable {
 struct URLSessionHTTPClient: HTTPClient {
     private let session: URLSession
 
-    init(session: URLSession = .shared) {
+    init(session: URLSession = .api) {
         self.session = session
     }
 

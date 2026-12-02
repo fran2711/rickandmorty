@@ -18,7 +18,7 @@ App iOS en SwiftUI para buscar personajes de Rick and Morty por nombre y ver su 
 
 ## Cómo ejecutarla
 
-Requisitos: Xcode 16 o superior (el proyecto usa carpetas sincronizadas), iOS 17.4+.
+Requisitos: Xcode 26 o superior, iOS 26+.
 
 1. Abrir `RickAndMorty.xcodeproj`.
 2. Seleccionar el esquema **RickAndMorty** y un simulador de iPhone.
@@ -71,6 +71,18 @@ Los DTOs de la API no salen de la capa Data: la UI solo ve entidades de dominio.
 - Las búsquedas fallidas no se cachean y las entradas caducadas se purgan al guardar, para que no crezca sin límite.
 - El reloj se inyecta (`now: () -> Date`), así la expiración se testea sin esperas reales.
 - **Persistencia en disco (opcional):** con un `CacheStore` la cache se guarda en `Caches/character-search-cache.json` y las entradas aún válidas sobreviven a un relanzamiento. Es *best effort*: si el archivo falta o está corrupto, se registra con `os.Logger` y la cache arranca vacía. Los UI tests no la usan, para empezar siempre limpios.
+- **Sin `URLCache` en la API:** la API responde con `Cache-Control: max-age` de 90 días. Con `URLSession.shared`, al expirar nuestra cache la respuesta saldría del disco de `URLCache` en vez de la red. La sesión `URLSession.api` no tiene `URLCache`, así que el TTL de `CharacterSearchCache` es la única fuente de verdad.
+
+### Imágenes
+
+`AsyncImage` no tiene cache propia, y el `URLCache` por defecto descarta los avatares (~40 KB) en memoria. Cada vez que se recreaba una fila (scroll, nueva búsqueda, volver del detalle) la imagen se descargaba y decodificaba de nuevo, con parpadeo del placeholder. Por eso hay un `CachedImageLoader` propio:
+
+- **Memoria:** imágenes ya decodificadas en un `NSCache`; una fila que se recrea pinta su imagen en el primer frame.
+- **Disco:** `URLSession.images` con un `URLCache` de 200 MB en `Caches/images`. Los avatares son `immutable`, así que sobreviven a relanzamientos sin volver a la red.
+- **Peticiones duplicadas:** varias filas que piden la misma URL a la vez comparten una sola descarga (`actor` con las tareas en curso).
+- **Máximo 4 descargas simultáneas:** los avatares salen del mismo host que la búsqueda, y la API responde **429 (Too Many Requests)** a las ráfagas. Si aun así llega un 429, el usuario ve «Hay demasiadas peticiones seguidas…» con el botón de reintento, en vez de un error genérico.
+- **Decodificación fuera del hilo principal** (`byPreparingForDisplay`), para que el scroll no la pague.
+- Presentation solo conoce el protocolo `ImageLoading` (inyectado por el entorno de SwiftUI); la implementación vive en Data y se conecta en `AppDependencies`.
 
 ### Paginación y reintento
 
@@ -92,7 +104,9 @@ Hechos con **Swift Testing** (`RickAndMortyTests/`). El UI test usa XCTest, que 
 | `CharacterSearchCacheTests` | Acierto antes de expirar, fallo tras el TTL, normalización de claves, separación por query y página, purga de caducadas, restauración desde disco (válidas, caducadas y datos corruptos). |
 | `FileCacheStoreTests` | Lectura sin archivo e ida y vuelta escribiendo en disco. |
 | `DefaultCharacterRepositoryTests` | Uso de cache sin red, cache por página, nueva petición tras expirar, URL de búsqueda, siguiente página, 404 → vacío, errores HTTP y de decodificación, no cachear fallos. |
-| `SearchViewModelTests` | Estados idle/loading/loaded/empty/failed, reintento, paginación (añadir, fallo recuperable, sin más páginas) y descarte de resultados obsoletos al cancelar búsquedas y páginas. |
+| `SearchViewModelTests` | Estados idle/loading/loaded/empty/failed, mensaje específico ante un 429, reintento, paginación (añadir, fallo recuperable, sin más páginas) y descarte de resultados obsoletos al cancelar búsquedas y páginas. |
+| `CachedImageLoaderTests` | Descarga y decodifica, sirve desde memoria sin segunda petición, comparte la descarga entre peticiones simultáneas, limita las descargas concurrentes, no cachea fallos HTTP ni datos que no son imagen. |
+| `URLSessionConfigurationTests` | La sesión de la API no usa `URLCache`; la de imágenes tiene cache en disco. |
 | `UITestingHTTPClientTests` | Que la fixture offline de los UI tests filtra por nombre, pagina y responde como el 404 real. |
 | `RickAndMortyUITests` | Caja negra sobre la app: arranque, búsqueda con resultados filtrados, paginación al llegar al final de la lista, navegación al detalle y estado sin resultados. |
 
