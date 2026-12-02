@@ -27,6 +27,10 @@ final class SearchViewModel {
     static let defaultDebounce: Duration = .milliseconds(300)
 
     private(set) var state: State = .idle
+    /// True while a new search runs over results (or a no-results state) already on screen.
+    /// The view keeps showing them, dimmed, instead of swapping the list for a spinner on
+    /// every keystroke. The new response replaces them; a stale one never does (see `start`).
+    private(set) var isRefreshing = false
 
     @ObservationIgnored private let searchCharacters: SearchCharactersUseCase
     @ObservationIgnored private let debounce: Duration
@@ -86,10 +90,11 @@ final class SearchViewModel {
     private func performSearch(_ query: String) async {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             nextPageNumber = nil
+            isRefreshing = false
             state = .idle
             return
         }
-        state = .loading
+        showSearchInProgress()
 
         do {
             // Debounce: if the user keeps typing, this task is cancelled here
@@ -100,7 +105,23 @@ final class SearchViewModel {
             apply(page, appendingTo: [])
         } catch {
             guard !Task.isCancelled else { return }
+            isRefreshing = false
             state = .failed(Self.message(for: error))
+        }
+    }
+
+    private func showSearchInProgress() {
+        switch state {
+        case .loaded(let characters, _):
+            // Keep the list on screen. Its next page is hidden: loading it now would
+            // cancel the search the user just started.
+            state = .loaded(characters: characters, nextPage: .none)
+            isRefreshing = true
+        case .empty:
+            isRefreshing = true
+        case .idle, .loading, .failed:
+            isRefreshing = false
+            state = .loading
         }
     }
 
@@ -116,6 +137,7 @@ final class SearchViewModel {
     }
 
     private func apply(_ page: CharacterPage, appendingTo existing: [RickAndMortyCharacter]) {
+        isRefreshing = false
         nextPageNumber = page.nextPage
         let characters = existing + page.characters
         guard !characters.isEmpty else {

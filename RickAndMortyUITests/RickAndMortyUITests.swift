@@ -49,6 +49,21 @@ final class RickAndMortyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Summer Smith"].exists)
     }
 
+    /// Typing over existing results must not swap the list for a spinner on every keystroke.
+    @MainActor
+    func testTypingOverResultsKeepsTheListOnScreen() {
+        search("S")
+        XCTAssertTrue(app.staticTexts["Summer Smith"].waitForExistence(timeout: Self.timeout))
+
+        for letter in ["m", "i", "t", "h"] {
+            app.searchFields.firstMatch.typeText(letter)
+            XCTAssertGreaterThan(app.cells.count, 0, "The list disappeared after typing '\(letter)'")
+        }
+
+        XCTAssertTrue(app.staticTexts["Morty Smith"].waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(app.staticTexts["Rick Sanchez"].exists)
+    }
+
     @MainActor
     func testSelectingACharacterOpensItsDetail() {
         search("Rick")

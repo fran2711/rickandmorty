@@ -62,6 +62,7 @@ Los DTOs de la API no salen de la capa Data: la UI solo ve entidades de dominio.
 - La red usa `URLSession.data(from:)` nativo, que aborta la petición HTTP cuando la tarea se cancela.
 - Hay un **debounce** de 300 ms (`Task.sleep`): mientras el usuario escribe, las búsquedas se cancelan antes de hacer ninguna petición.
 - Aunque una respuesta llegue tarde (por ejemplo, de una fuente que ignore la cancelación), el view model comprueba `Task.isCancelled` antes de tocar el estado, así que **nunca se muestran resultados de una búsqueda anterior**. Lo cubre el test `ignores the results of a search superseded by a newer one`.
+- **Sin parpadeo al escribir:** si ya hay resultados (o el estado «sin resultados») en pantalla, una búsqueda nueva no los sustituye por un spinner en cada tecla. Se quedan atenuados, inactivos y con un indicador de carga encima (`isRefreshing`) hasta que responde la búsqueda nueva, que los reemplaza. Una respuesta antigua nunca llega a la pantalla, y mientras tanto no se puede pedir la página siguiente de la lista vieja (cancelaría la búsqueda en curso). Lo cubre el UI test `testTypingOverResultsKeepsTheListOnScreen`, que falla con el comportamiento anterior.
 
 ### Cache
 
@@ -104,11 +105,11 @@ Hechos con **Swift Testing** (`RickAndMortyTests/`). El UI test usa XCTest, que 
 | `CharacterSearchCacheTests` | Acierto antes de expirar, fallo tras el TTL, normalización de claves, separación por query y página, purga de caducadas, restauración desde disco (válidas, caducadas y datos corruptos). |
 | `FileCacheStoreTests` | Lectura sin archivo e ida y vuelta escribiendo en disco. |
 | `DefaultCharacterRepositoryTests` | Uso de cache sin red, cache por página, nueva petición tras expirar, URL de búsqueda, siguiente página, 404 → vacío, errores HTTP y de decodificación, no cachear fallos. |
-| `SearchViewModelTests` | Estados idle/loading/loaded/empty/failed, mensaje específico ante un 429, reintento, paginación (añadir, fallo recuperable, sin más páginas) y descarte de resultados obsoletos al cancelar búsquedas y páginas. |
+| `SearchViewModelTests` | Estados idle/loading/loaded/empty/failed, resultados previos visibles mientras se refresca, mensaje específico ante un 429, reintento, paginación (añadir, fallo recuperable, sin más páginas) y descarte de resultados obsoletos al cancelar búsquedas y páginas. |
 | `CachedImageLoaderTests` | Descarga y decodifica, sirve desde memoria sin segunda petición, comparte la descarga entre peticiones simultáneas, limita las descargas concurrentes, no cachea fallos HTTP ni datos que no son imagen. |
 | `URLSessionConfigurationTests` | La sesión de la API no usa `URLCache`; la de imágenes tiene cache en disco. |
 | `UITestingHTTPClientTests` | Que la fixture offline de los UI tests filtra por nombre, pagina y responde como el 404 real. |
-| `RickAndMortyUITests` | Caja negra sobre la app: arranque, búsqueda con resultados filtrados, paginación al llegar al final de la lista, navegación al detalle y estado sin resultados. |
+| `RickAndMortyUITests` | Caja negra sobre la app: arranque, búsqueda con resultados filtrados, la lista no desaparece al seguir escribiendo, paginación al llegar al final de la lista, navegación al detalle y estado sin resultados. |
 
 ### UI tests sin dependencias externas
 
