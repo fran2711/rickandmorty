@@ -1,0 +1,52 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "name": "Rick Sanchez",
+      "status": "Alive",
+      "species": "Human",
+      "type": "",
+      "gender": "Male",
+      "origin": { "name": "Earth (C-137)", "url": "" },
+      "location": { "name": "Citadel of Ricks", "url": "" },
+      "image": "",
+      "episode": ["1", "2", "3"]
+    },
+    {
+      "id": 2,
+      "name": "Morty Smith",
+      "status": "Alive",
+      "species": "Human",
+      "type": "",
+      "gender": "Male",
+      "origin": { "name": "unknown", "url": "" },
+      "location": { "name": "Citadel of Ricks", "url": "" },
+      "image": "",
+      "episode": ["1", "2"]
+    },
+    {
+      "id": 3,
+      "name": "Summer Smith",
+      "status": "Alive",
+      "species": "Human",
+      "type": "",
+      "gender": "Female",
+      "origin": { "name": "Earth (Replacement Dimension)", "url": "" },
+      "location": { "name": "Earth (Replacement Dimension)", "url": "" },
+      "image": "",
+      "episode": ["6"]
+    },
+    {
+      "id": 8,
+      "name": "Adjudicator Rick",
+      "status": "Dead",
+      "species": "Human",
+      "type": "",
+      "gender": "Male",
+      "origin": { "name": "unknown", "url": "" },
+      "location": { "name": "Citadel of Ricks", "url": "" },
+      "image": "",
+      "episode": ["28"]
+    }
+  ]
+}

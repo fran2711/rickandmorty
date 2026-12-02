@@ -7,27 +7,78 @@
 
 import XCTest
 
+/// Black-box UI tests. The app is launched with `-ui-testing`, which swaps the network
+/// for a bundled fixture (see `UITestingHTTPClient`), so these tests never depend on the real API.
+/// UI tests still require XCTest (Swift Testing does not drive XCUIApplication).
 final class RickAndMortyUITests: XCTestCase {
+    /// Must match `UITestingHTTPClient.launchArgument` in the app target.
+    private static let uiTestingArgument = "-ui-testing"
+    private static let timeout: TimeInterval = 5
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+    private var app: XCUIApplication!
 
-        // In UI tests it is usually best to stop immediately when a failure occurs.
+    @MainActor
+    override func setUp() async throws {
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    func testExample() throws {
-        // UI tests must launch the application that they test.
-        let app = XCUIApplication()
+        app = XCUIApplication()
+        app.launchArguments = [Self.uiTestingArgument]
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
     }
 
+    @MainActor
+    func testLaunchShowsSearchField() {
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
+    func testSearchShowsOnlyMatchingCharacters() {
+        search("Smith")
+
+        XCTAssertTrue(app.staticTexts["Morty Smith"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["Summer Smith"].exists)
+        XCTAssertFalse(app.staticTexts["Rick Sanchez"].exists)
+    }
+
+    @MainActor
+    func testSelectingACharacterOpensItsDetail() {
+        search("Rick")
+
+        let rickRow = app.cells.containing(.staticText, identifier: "Rick Sanchez").firstMatch
+        XCTAssertTrue(rickRow.waitForExistence(timeout: Self.timeout))
+        rickRow.tap()
+
+        assertDetailField("detail.species", contains: "Human")
+        assertDetailField("detail.gender", contains: "Male")
+        assertDetailField("detail.origin", contains: "Earth (C-137)")
+        assertDetailField("detail.location", contains: "Citadel of Ricks")
+        // 3 episodes only exists in the fixture (the real API returns 51): proves no network was used.
+        assertDetailField("detail.episodes", contains: "3")
+    }
+
+    @MainActor
+    func testSearchWithoutMatchesShowsNoResults() {
+        search("zzzz")
+
+        let emptyState = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "zzzz")).firstMatch
+        XCTAssertTrue(emptyState.waitForExistence(timeout: Self.timeout))
+        XCTAssertEqual(app.cells.count, 0)
+    }
+
+    /// A `LabeledContent` row is exposed as one accessibility element; its text may live
+    /// in the label or the value depending on the OS version, so both are checked.
+    @MainActor
+    private func assertDetailField(_ identifier: String, contains expected: String, file: StaticString = #filePath, line: UInt = #line) {
+        let field = app.descendants(matching: .any)[identifier].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "Missing \(identifier)", file: file, line: line)
+        let text = "\(field.label) \(field.value as? String ?? "")"
+        XCTAssertTrue(text.contains(expected), "\(identifier) is '\(text)', expected '\(expected)'", file: file, line: line)
+    }
+
+    @MainActor
+    private func search(_ text: String) {
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: Self.timeout))
+        searchField.tap()
+        searchField.typeText(text)
+    }
 }

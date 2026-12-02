@@ -3,35 +3,9 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		947EB9532BD8196600205931 /* RickAndMortyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9522BD8196600205931 /* RickAndMortyApp.swift */; };
-		947EB9552BD8196600205931 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9542BD8196600205931 /* ContentView.swift */; };
-		947EB9572BD8196700205931 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 947EB9562BD8196700205931 /* Assets.xcassets */; };
-		947EB95A2BD8196700205931 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 947EB9592BD8196700205931 /* Preview Assets.xcassets */; };
-		947EB96E2BD8196700205931 /* RickAndMortyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB96D2BD8196700205931 /* RickAndMortyUITests.swift */; };
-		947EB9702BD8196700205931 /* RickAndMortyUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB96F2BD8196700205931 /* RickAndMortyUITestsLaunchTests.swift */; };
-		947EB97E2BD81AA000205931 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB97D2BD81AA000205931 /* API.swift */; };
-		947EB9812BD81AFC00205931 /* URLSession+Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9802BD81AFC00205931 /* URLSession+Extension.swift */; };
-		947EB9832BD81B2000205931 /* Data+Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9822BD81B2000205931 /* Data+Extension.swift */; };
-		947EB9872BD81E8000205931 /* Character.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9862BD81E8000205931 /* Character.swift */; };
-		947EB98A2BD81FDF00205931 /* APICharactersDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9892BD81FDF00205931 /* APICharactersDataSource.swift */; };
-		947EB98C2BD8204100205931 /* CharacterResults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB98B2BD8204100205931 /* CharacterResults.swift */; };
-		947EB98E2BD8244500205931 /* Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB98D2BD8244500205931 /* Utils.swift */; };
-		947EB9902BD8245400205931 /* Int+Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB98F2BD8245400205931 /* Int+Extension.swift */; };
-		947EB99A2BD8278F00205931 /* CharactersListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9992BD8278F00205931 /* CharactersListViewModel.swift */; };
-		947EB99C2BD827D900205931 /* CharactersListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB99B2BD827D900205931 /* CharactersListView.swift */; };
-		947EB99F2BD8285A00205931 /* AlertUIModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB99E2BD8285A00205931 /* AlertUIModel.swift */; };
-		947EB9A12BD8289400205931 /* LoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9A02BD8289400205931 /* LoadingView.swift */; };
-		947EB9A32BD8E35900205931 /* CharacterCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9A22BD8E35900205931 /* CharacterCell.swift */; };
-		947EB9A62BD8E6A600205931 /* rickandmortycharacterlist.json in Resources */ = {isa = PBXBuildFile; fileRef = 947EB9A52BD8E6A600205931 /* rickandmortycharacterlist.json */; };
-		947EB9A82BD8E73200205931 /* CharactersListAPITest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9A72BD8E73200205931 /* CharactersListAPITest.swift */; };
-		947EB9AA2BD8EC3D00205931 /* CharacterListViewModelTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9A92BD8EC3D00205931 /* CharacterListViewModelTest.swift */; };
-		947EB9AE2BD9002600205931 /* CharacterDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9AC2BD9002600205931 /* CharacterDetailView.swift */; };
-		947EB9AF2BD9002600205931 /* CharacterDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947EB9AD2BD9002600205931 /* CharacterDetailViewModel.swift */; };
-/* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		947EB9602BD8196700205931 /* PBXContainerItemProxy */ = {
@@ -52,33 +26,15 @@
 
 /* Begin PBXFileReference section */
 		947EB94F2BD8196600205931 /* RickAndMorty.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RickAndMorty.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		947EB9522BD8196600205931 /* RickAndMortyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RickAndMortyApp.swift; sourceTree = "<group>"; };
-		947EB9542BD8196600205931 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		947EB9562BD8196700205931 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		947EB9592BD8196700205931 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		947EB95F2BD8196700205931 /* RickAndMortyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RickAndMortyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		947EB9692BD8196700205931 /* RickAndMortyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RickAndMortyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		947EB96D2BD8196700205931 /* RickAndMortyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RickAndMortyUITests.swift; sourceTree = "<group>"; };
-		947EB96F2BD8196700205931 /* RickAndMortyUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RickAndMortyUITestsLaunchTests.swift; sourceTree = "<group>"; };
-		947EB97D2BD81AA000205931 /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
-		947EB9802BD81AFC00205931 /* URLSession+Extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "URLSession+Extension.swift"; sourceTree = "<group>"; };
-		947EB9822BD81B2000205931 /* Data+Extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Data+Extension.swift"; sourceTree = "<group>"; };
-		947EB9862BD81E8000205931 /* Character.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Character.swift; sourceTree = "<group>"; };
-		947EB9892BD81FDF00205931 /* APICharactersDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APICharactersDataSource.swift; sourceTree = "<group>"; };
-		947EB98B2BD8204100205931 /* CharacterResults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterResults.swift; sourceTree = "<group>"; };
-		947EB98D2BD8244500205931 /* Utils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils.swift; sourceTree = "<group>"; };
-		947EB98F2BD8245400205931 /* Int+Extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Int+Extension.swift"; sourceTree = "<group>"; };
-		947EB9992BD8278F00205931 /* CharactersListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharactersListViewModel.swift; sourceTree = "<group>"; };
-		947EB99B2BD827D900205931 /* CharactersListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharactersListView.swift; sourceTree = "<group>"; };
-		947EB99E2BD8285A00205931 /* AlertUIModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertUIModel.swift; sourceTree = "<group>"; };
-		947EB9A02BD8289400205931 /* LoadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadingView.swift; sourceTree = "<group>"; };
-		947EB9A22BD8E35900205931 /* CharacterCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterCell.swift; sourceTree = "<group>"; };
-		947EB9A52BD8E6A600205931 /* rickandmortycharacterlist.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = rickandmortycharacterlist.json; sourceTree = "<group>"; };
-		947EB9A72BD8E73200205931 /* CharactersListAPITest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharactersListAPITest.swift; sourceTree = "<group>"; };
-		947EB9A92BD8EC3D00205931 /* CharacterListViewModelTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterListViewModelTest.swift; sourceTree = "<group>"; };
-		947EB9AC2BD9002600205931 /* CharacterDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterDetailView.swift; sourceTree = "<group>"; };
-		947EB9AD2BD9002600205931 /* CharacterDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterDetailViewModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		947EB9512BD8196600205931 /* RickAndMorty */ = {isa = PBXFileSystemSynchronizedRootGroup; path = RickAndMorty; sourceTree = "<group>"; };
+		947EB9622BD8196700205931 /* RickAndMortyTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = RickAndMortyTests; sourceTree = "<group>"; };
+		947EB96C2BD8196700205931 /* RickAndMortyUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = RickAndMortyUITests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		947EB94C2BD8196600205931 /* Frameworks */ = {
@@ -125,131 +81,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		947EB9512BD8196600205931 /* RickAndMorty */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9522BD8196600205931 /* RickAndMortyApp.swift */,
-				947EB99D2BD8284300205931 /* Views */,
-				947EB9912BD8269B00205931 /* Controllers */,
-				947EB97F2BD81AE600205931 /* Utils */,
-				947EB97C2BD81A8500205931 /* API */,
-				947EB9542BD8196600205931 /* ContentView.swift */,
-				947EB9562BD8196700205931 /* Assets.xcassets */,
-				947EB9A42BD8E5F800205931 /* JsonMocks */,
-				947EB9582BD8196700205931 /* Preview Content */,
-			);
-			path = RickAndMorty;
-			sourceTree = "<group>";
-		};
-		947EB9582BD8196700205931 /* Preview Content */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9592BD8196700205931 /* Preview Assets.xcassets */,
-			);
-			path = "Preview Content";
-			sourceTree = "<group>";
-		};
-		947EB9622BD8196700205931 /* RickAndMortyTests */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9A72BD8E73200205931 /* CharactersListAPITest.swift */,
-				947EB9A92BD8EC3D00205931 /* CharacterListViewModelTest.swift */,
-			);
-			path = RickAndMortyTests;
-			sourceTree = "<group>";
-		};
-		947EB96C2BD8196700205931 /* RickAndMortyUITests */ = {
-			isa = PBXGroup;
-			children = (
-				947EB96D2BD8196700205931 /* RickAndMortyUITests.swift */,
-				947EB96F2BD8196700205931 /* RickAndMortyUITestsLaunchTests.swift */,
-			);
-			path = RickAndMortyUITests;
-			sourceTree = "<group>";
-		};
-		947EB97C2BD81A8500205931 /* API */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9842BD81E4B00205931 /* Characters */,
-				947EB97D2BD81AA000205931 /* API.swift */,
-			);
-			path = API;
-			sourceTree = "<group>";
-		};
-		947EB97F2BD81AE600205931 /* Utils */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9802BD81AFC00205931 /* URLSession+Extension.swift */,
-				947EB9822BD81B2000205931 /* Data+Extension.swift */,
-				947EB98D2BD8244500205931 /* Utils.swift */,
-				947EB98F2BD8245400205931 /* Int+Extension.swift */,
-			);
-			path = Utils;
-			sourceTree = "<group>";
-		};
-		947EB9842BD81E4B00205931 /* Characters */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9852BD81E5F00205931 /* Model */,
-				947EB9892BD81FDF00205931 /* APICharactersDataSource.swift */,
-			);
-			path = Characters;
-			sourceTree = "<group>";
-		};
-		947EB9852BD81E5F00205931 /* Model */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9862BD81E8000205931 /* Character.swift */,
-				947EB98B2BD8204100205931 /* CharacterResults.swift */,
-			);
-			path = Model;
-			sourceTree = "<group>";
-		};
-		947EB9912BD8269B00205931 /* Controllers */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9AB2BD9000300205931 /* CharacterDetail */,
-				947EB9922BD826CF00205931 /* CharactersList */,
-			);
-			path = Controllers;
-			sourceTree = "<group>";
-		};
-		947EB9922BD826CF00205931 /* CharactersList */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9992BD8278F00205931 /* CharactersListViewModel.swift */,
-				947EB99B2BD827D900205931 /* CharactersListView.swift */,
-			);
-			path = CharactersList;
-			sourceTree = "<group>";
-		};
-		947EB99D2BD8284300205931 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				947EB99E2BD8285A00205931 /* AlertUIModel.swift */,
-				947EB9A02BD8289400205931 /* LoadingView.swift */,
-				947EB9A22BD8E35900205931 /* CharacterCell.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
-		947EB9A42BD8E5F800205931 /* JsonMocks */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9A52BD8E6A600205931 /* rickandmortycharacterlist.json */,
-			);
-			path = JsonMocks;
-			sourceTree = "<group>";
-		};
-		947EB9AB2BD9000300205931 /* CharacterDetail */ = {
-			isa = PBXGroup;
-			children = (
-				947EB9AC2BD9002600205931 /* CharacterDetailView.swift */,
-				947EB9AD2BD9002600205931 /* CharacterDetailViewModel.swift */,
-			);
-			path = CharacterDetail;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -264,6 +95,9 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				947EB9512BD8196600205931 /* RickAndMorty */,
 			);
 			name = RickAndMorty;
 			productName = RickAndMorty;
@@ -283,6 +117,9 @@
 			dependencies = (
 				947EB9612BD8196700205931 /* PBXTargetDependency */,
 			);
+			fileSystemSynchronizedGroups = (
+				947EB9622BD8196700205931 /* RickAndMortyTests */,
+			);
 			name = RickAndMortyTests;
 			productName = RickAndMortyTests;
 			productReference = 947EB95F2BD8196700205931 /* RickAndMortyTests.xctest */;
@@ -300,6 +137,9 @@
 			);
 			dependencies = (
 				947EB96B2BD8196700205931 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				947EB96C2BD8196700205931 /* RickAndMortyUITests */,
 			);
 			name = RickAndMortyUITests;
 			productName = RickAndMortyUITests;
@@ -330,7 +170,7 @@
 				};
 			};
 			buildConfigurationList = 947EB94A2BD8196600205931 /* Build configuration list for PBXProject "RickAndMorty" */;
-			compatibilityVersion = "Xcode 14.0";
+			preferredProjectObjectVersion = 77;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -354,9 +194,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				947EB95A2BD8196700205931 /* Preview Assets.xcassets in Resources */,
-				947EB9572BD8196700205931 /* Assets.xcassets in Resources */,
-				947EB9A62BD8E6A600205931 /* rickandmortycharacterlist.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -381,23 +218,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				947EB9A32BD8E35900205931 /* CharacterCell.swift in Sources */,
-				947EB99A2BD8278F00205931 /* CharactersListViewModel.swift in Sources */,
-				947EB98C2BD8204100205931 /* CharacterResults.swift in Sources */,
-				947EB99C2BD827D900205931 /* CharactersListView.swift in Sources */,
-				947EB9AE2BD9002600205931 /* CharacterDetailView.swift in Sources */,
-				947EB9AF2BD9002600205931 /* CharacterDetailViewModel.swift in Sources */,
-				947EB9812BD81AFC00205931 /* URLSession+Extension.swift in Sources */,
-				947EB98E2BD8244500205931 /* Utils.swift in Sources */,
-				947EB9A12BD8289400205931 /* LoadingView.swift in Sources */,
-				947EB9552BD8196600205931 /* ContentView.swift in Sources */,
-				947EB99F2BD8285A00205931 /* AlertUIModel.swift in Sources */,
-				947EB9832BD81B2000205931 /* Data+Extension.swift in Sources */,
-				947EB9902BD8245400205931 /* Int+Extension.swift in Sources */,
-				947EB9872BD81E8000205931 /* Character.swift in Sources */,
-				947EB98A2BD81FDF00205931 /* APICharactersDataSource.swift in Sources */,
-				947EB97E2BD81AA000205931 /* API.swift in Sources */,
-				947EB9532BD8196600205931 /* RickAndMortyApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -405,8 +225,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				947EB9A82BD8E73200205931 /* CharactersListAPITest.swift in Sources */,
-				947EB9AA2BD8EC3D00205931 /* CharacterListViewModelTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -414,8 +232,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				947EB96E2BD8196700205931 /* RickAndMortyUITests.swift in Sources */,
-				947EB9702BD8196700205931 /* RickAndMortyUITestsLaunchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -577,7 +393,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.franlucena.RickAndMorty;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -605,7 +421,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.franlucena.RickAndMorty;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -623,7 +439,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.franlucena.RickAndMortyTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RickAndMorty.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RickAndMorty";
 			};
@@ -642,7 +458,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.franlucena.RickAndMortyTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RickAndMorty.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RickAndMorty";
 			};
@@ -659,7 +475,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.franlucena.RickAndMortyUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = RickAndMorty;
 			};
@@ -676,7 +492,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.franlucena.RickAndMortyUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = RickAndMorty;
 			};

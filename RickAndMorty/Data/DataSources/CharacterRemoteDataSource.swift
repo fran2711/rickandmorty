@@ -1,0 +1,54 @@
+//
+//  CharacterRemoteDataSource.swift
+//  RickAndMorty
+//
+
+import Foundation
+
+/// Talks to https://rickandmortyapi.com. Only the first page of results is requested.
+struct CharacterRemoteDataSource: Sendable {
+    static let defaultBaseURL = URL(string: "https://rickandmortyapi.com/api")
+
+    private let client: HTTPClient
+    private let baseURL: URL?
+
+    init(client: HTTPClient, baseURL: URL? = Self.defaultBaseURL) {
+        self.client = client
+        self.baseURL = baseURL
+    }
+
+    func searchCharacters(named name: String) async throws -> [CharacterDTO] {
+        let url = try searchURL(for: name)
+        let (data, response) = try await client.data(from: url)
+
+        switch response.statusCode {
+        case 200..<300:
+            return try decodePage(from: data).results
+        case 404:
+            // The API answers 404 {"error": "There is nothing here"} when no character matches.
+            return []
+        default:
+            throw NetworkError.httpStatus(response.statusCode)
+        }
+    }
+
+    private func searchURL(for name: String) throws -> URL {
+        guard
+            let endpoint = baseURL?.appending(path: "character"),
+            var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)
+        else {
+            throw NetworkError.invalidURL
+        }
+        components.queryItems = [URLQueryItem(name: "name", value: name)]
+        guard let url = components.url else { throw NetworkError.invalidURL }
+        return url
+    }
+
+    private func decodePage(from data: Data) throws -> CharacterPageDTO {
+        do {
+            return try JSONDecoder().decode(CharacterPageDTO.self, from: data)
+        } catch {
+            throw NetworkError.decoding
+        }
+    }
+}
