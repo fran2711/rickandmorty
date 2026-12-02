@@ -49,7 +49,7 @@ Presentation ──▶ Domain ◀── Data
 |---|---|
 | **Domain** | `RickAndMortyCharacter` (entidad), `CharacterRepository` (protocolo), `SearchCharactersUseCase`. Sin dependencias de UIKit, SwiftUI ni red. |
 | **Data** | `HTTPClient` / `URLSessionHTTPClient`, DTOs con su mapeo a dominio, `CharacterRemoteDataSource`, `CharacterSearchCache` y `DefaultCharacterRepository`. |
-| **Presentation** | `SearchViewModel` (`@Observable`, `@MainActor`), `SearchView`, `CharacterRow`, `CharacterDetailView`. Todo en SwiftUI. |
+| **Presentation** | `SearchViewModel` (`@Observable`, `@MainActor`), `SearchView` + `SearchContentView` + `NextPageFooter`, `CharacterRow`, `CharacterDetailView` y componentes comunes (`CharacterImage`, `StatusBadge`, protocolo `ImageLoading`). Un tipo por archivo; todo en SwiftUI. |
 | **App** | `AppDependencies`: composition root, único sitio que conoce las implementaciones concretas. |
 
 Los DTOs de la API no salen de la capa Data: la UI solo ve entidades de dominio.

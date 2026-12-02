@@ -4,7 +4,6 @@
 //
 
 import SwiftUI
-import UIKit
 
 /// What the views need to show remote images. The concrete loader (with its caches) lives in
 /// Data and is injected by the composition root through the environment.

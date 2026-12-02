@@ -31,7 +31,7 @@ actor CharacterSearchCache {
     ///   - store: optional persistent storage; nil keeps the cache in memory only.
     init(
         timeToLive: TimeInterval = defaultTimeToLive,
-        now: @escaping @Sendable () -> Date = { Date() },
+        now: @escaping @Sendable () -> Date = { .now },
         store: CacheStore? = nil
     ) {
         self.timeToLive = timeToLive
