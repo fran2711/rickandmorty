@@ -171,10 +171,10 @@
 			};
 			buildConfigurationList = 947EB94A2BD8196600205931 /* Build configuration list for PBXProject "RickAndMorty" */;
 			preferredProjectObjectVersion = 77;
-			developmentRegion = en;
+			developmentRegion = es;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
+				es,
 				Base,
 			);
 			mainGroup = 947EB9462BD8196600205931;

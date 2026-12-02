@@ -2,13 +2,19 @@
 
 App iOS en SwiftUI para buscar personajes de Rick and Morty por nombre y ver su detalle.
 
+<p>
+  <img src="docs/screenshots/1-search-idle.png" width="240" alt="Pantalla de búsqueda vacía">
+  <img src="docs/screenshots/2-search-results.png" width="240" alt="Resultados de la búsqueda «Smith»">
+  <img src="docs/screenshots/3-detail.png" width="240" alt="Detalle de Morty Smith">
+</p>
+
 ## API pública
 
 [The Rick and Morty API](https://rickandmortyapi.com/documentation) — gratuita y sin clave.
 
-- Endpoint usado: `GET https://rickandmortyapi.com/api/character?name={query}`
+- Endpoint usado: `GET https://rickandmortyapi.com/api/character?name={query}&page={n}`
 - Si ningún personaje coincide, la API responde **404** con `{"error": "There is nothing here"}`. La app lo trata como "sin resultados", no como error.
-- Solo se pide la primera página (20 resultados); la paginación queda fuera del alcance.
+- Los resultados vienen en páginas de 20; `info.next` indica si hay más.
 
 ## Cómo ejecutarla
 
@@ -59,11 +65,17 @@ Los DTOs de la API no salen de la capa Data: la UI solo ve entidades de dominio.
 
 ### Cache
 
-- `CharacterSearchCache` es un `actor` en memoria: `[query normalizada: (resultados, expiresAt)]`.
-- La clave es la query sin espacios y en minúsculas (`"Rick "` y `"rick"` comparten entrada).
+- `CharacterSearchCache` es un `actor`: `[query normalizada + página: (página, expiresAt)]`.
+- La clave es la query sin espacios y en minúsculas (`"Rick "` y `"rick"` comparten entrada) más el número de página.
 - TTL de **3 minutos**. El repositorio es *cache-first*: si hay entrada válida la devuelve sin llamar a red; si no existe o ha expirado, va a red y actualiza la cache.
-- Las búsquedas fallidas no se cachean.
+- Las búsquedas fallidas no se cachean y las entradas caducadas se purgan al guardar, para que no crezca sin límite.
 - El reloj se inyecta (`now: () -> Date`), así la expiración se testea sin esperas reales.
+- **Persistencia en disco (opcional):** con un `CacheStore` la cache se guarda en `Caches/character-search-cache.json` y las entradas aún válidas sobreviven a un relanzamiento. Es *best effort*: si el archivo falta o está corrupto, se registra con `os.Logger` y la cache arranca vacía. Los UI tests no la usan, para empezar siempre limpios.
+
+### Paginación y reintento
+
+- Al llegar al final de la lista se pide la página siguiente y se añade a los resultados. Comparte la misma `Task` cancelable que la búsqueda: si el usuario busca otra cosa, la página pendiente se descarta.
+- Si falla la búsqueda, el estado de error ofrece **Reintentar**; si falla una página siguiente, se mantienen los resultados y aparece un botón de reintento al final.
 
 ### Concurrencia
 
@@ -77,17 +89,18 @@ Hechos con **Swift Testing** (`RickAndMortyTests/`). El UI test usa XCTest, que 
 | Suite | Qué valida |
 |---|---|
 | `SearchCharactersUseCaseTests` | Domain con repositorio mockeado: delega la query, recorta espacios, ignora queries vacías y propaga errores. |
-| `CharacterSearchCacheTests` | Acierto antes de expirar, fallo tras el TTL, normalización de claves y separación entre queries. |
-| `DefaultCharacterRepositoryTests` | Uso de cache sin red, nueva petición tras expirar, URL de búsqueda, 404 → vacío, errores HTTP y de decodificación, no cachear fallos. |
-| `SearchViewModelTests` | Estados idle/loading/loaded/empty/failed y descarte de resultados obsoletos al cancelar. |
-| `UITestingHTTPClientTests` | Que la fixture offline de los UI tests filtra por nombre y responde como el 404 real. |
-| `RickAndMortyUITests` | Caja negra sobre la app: arranque, búsqueda con resultados filtrados, navegación al detalle y estado sin resultados. |
+| `CharacterSearchCacheTests` | Acierto antes de expirar, fallo tras el TTL, normalización de claves, separación por query y página, purga de caducadas, restauración desde disco (válidas, caducadas y datos corruptos). |
+| `FileCacheStoreTests` | Lectura sin archivo e ida y vuelta escribiendo en disco. |
+| `DefaultCharacterRepositoryTests` | Uso de cache sin red, cache por página, nueva petición tras expirar, URL de búsqueda, siguiente página, 404 → vacío, errores HTTP y de decodificación, no cachear fallos. |
+| `SearchViewModelTests` | Estados idle/loading/loaded/empty/failed, reintento, paginación (añadir, fallo recuperable, sin más páginas) y descarte de resultados obsoletos al cancelar búsquedas y páginas. |
+| `UITestingHTTPClientTests` | Que la fixture offline de los UI tests filtra por nombre, pagina y responde como el 404 real. |
+| `RickAndMortyUITests` | Caja negra sobre la app: arranque, búsqueda con resultados filtrados, paginación al hacer scroll, navegación al detalle y estado sin resultados. |
 
 ### UI tests sin dependencias externas
 
 Los UI tests **nunca llaman a la API real**: una API caída o lenta no puede romperlos.
 
-- Lanzan la app con el argumento `-ui-testing`. `AppDependencies` sustituye entonces el `URLSessionHTTPClient` por `UITestingHTTPClient`, que responde desde `Preview Content/UITesting/ui-testing-characters.json` imitando el endpoint (filtro `?name=` y 404 si no hay coincidencias).
+- Lanzan la app con el argumento `-ui-testing`. `AppDependencies` sustituye entonces el `URLSessionHTTPClient` por `UITestingHTTPClient`, que responde desde `Preview Content/UITesting/ui-testing-characters.json` imitando el endpoint (filtro `?name=`, páginas de 2 con `info.next` para ejercitar la paginación, y 404 si no hay coincidencias).
 - El doble está en el punto más bajo (transporte HTTP), así que el resto de la app —decodificación, cache, caso de uso, view model y vistas— se ejecuta igual que en producción.
 - Ese código está en `Preview Content` y dentro de `#if DEBUG`: no llega a las builds de Release.
 - El test de detalle comprueba que Rick tiene **3** episodios, un valor que solo existe en la fixture (la API real devuelve 51); así se garantiza que no se usó la red.

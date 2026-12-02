@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// Searches characters by name. Blank queries never reach the repository.
+/// Searches characters by name, one page at a time. Blank queries never reach the repository.
 struct SearchCharactersUseCase: Sendable {
     private let repository: CharacterRepository
 
@@ -13,9 +13,9 @@ struct SearchCharactersUseCase: Sendable {
         self.repository = repository
     }
 
-    func execute(query: String) async throws -> [RickAndMortyCharacter] {
+    func execute(query: String, page: Int = CharacterPage.first) async throws -> CharacterPage {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedQuery.isEmpty else { return [] }
-        return try await repository.searchCharacters(named: trimmedQuery)
+        guard !trimmedQuery.isEmpty else { return .empty }
+        return try await repository.searchCharacters(named: trimmedQuery, page: page)
     }
 }

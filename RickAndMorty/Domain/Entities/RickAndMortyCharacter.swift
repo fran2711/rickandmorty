@@ -6,7 +6,8 @@
 import Foundation
 
 /// Domain representation of a character, independent of the API's JSON shape.
-struct RickAndMortyCharacter: Identifiable, Hashable, Sendable {
+/// `Codable` only so the search cache can persist it to disk.
+struct RickAndMortyCharacter: Identifiable, Hashable, Codable, Sendable {
     let id: Int
     let name: String
     let status: CharacterStatus
@@ -19,7 +20,7 @@ struct RickAndMortyCharacter: Identifiable, Hashable, Sendable {
     let episodeCount: Int
 }
 
-enum CharacterStatus: String, Sendable {
+enum CharacterStatus: String, Codable, Sendable {
     case alive
     case dead
     case unknown

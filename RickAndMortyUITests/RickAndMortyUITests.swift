@@ -39,6 +39,16 @@ final class RickAndMortyUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Rick Sanchez"].exists)
     }
 
+    /// The fixture serves pages of 2, so "i" (4 matches) needs a second page.
+    @MainActor
+    func testScrollingToTheEndLoadsTheNextPage() {
+        search("i")
+
+        XCTAssertTrue(app.staticTexts["Rick Sanchez"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["Adjudicator Rick"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["Summer Smith"].exists)
+    }
+
     @MainActor
     func testSelectingACharacterOpensItsDetail() {
         search("Rick")
