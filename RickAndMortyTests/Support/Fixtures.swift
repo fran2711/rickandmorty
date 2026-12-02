@@ -33,10 +33,19 @@ enum Fixtures {
         episodeCount: 1
     )
 
-    /// Trimmed-down copy of a real `/character/?name=rick` response.
-    static let charactersPage = Data("""
+    static func page(_ characters: [RickAndMortyCharacter], next: Int? = nil) -> CharacterPage {
+        CharacterPage(characters: characters, nextPage: next)
+    }
+
+    /// Trimmed-down copy of a real `/character?name=rick` response that has a second page.
+    static let firstPageJSON = Data("""
     {
-      "info": { "count": 1, "pages": 1, "next": null, "prev": null },
+      "info": {
+        "count": 21,
+        "pages": 2,
+        "next": "https://rickandmortyapi.com/api/character?page=2&name=rick",
+        "prev": null
+      },
       "results": [
         {
           "id": 1,
@@ -54,6 +63,29 @@ enum Fixtures {
           ],
           "url": "https://rickandmortyapi.com/api/character/1",
           "created": "2017-11-04T18:48:46.250Z"
+        }
+      ]
+    }
+    """.utf8)
+
+    /// Last page of a search: `next` is null.
+    static let lastPageJSON = Data("""
+    {
+      "info": { "count": 1, "pages": 1, "next": null, "prev": null },
+      "results": [
+        {
+          "id": 2,
+          "name": "Morty Smith",
+          "status": "Alive",
+          "species": "Human",
+          "type": "",
+          "gender": "Male",
+          "origin": { "name": "unknown", "url": "" },
+          "location": { "name": "Citadel of Ricks", "url": "https://rickandmortyapi.com/api/location/3" },
+          "image": "https://rickandmortyapi.com/api/character/avatar/2.jpeg",
+          "episode": ["https://rickandmortyapi.com/api/episode/1"],
+          "url": "https://rickandmortyapi.com/api/character/2",
+          "created": "2017-11-04T18:50:21.651Z"
         }
       ]
     }

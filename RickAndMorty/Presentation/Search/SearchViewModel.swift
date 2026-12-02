@@ -12,8 +12,15 @@ final class SearchViewModel {
     enum State: Equatable {
         case idle
         case loading
-        case loaded([RickAndMortyCharacter])
+        case loaded(characters: [RickAndMortyCharacter], nextPage: NextPageState)
         case empty
+        case failed(String)
+    }
+
+    enum NextPageState: Equatable {
+        case none
+        case available
+        case loading
         case failed(String)
     }
 
@@ -23,29 +30,62 @@ final class SearchViewModel {
 
     @ObservationIgnored private let searchCharacters: SearchCharactersUseCase
     @ObservationIgnored private let debounce: Duration
-    @ObservationIgnored private var currentSearch: Task<Void, Never>?
+    /// Only one search or next-page request runs at a time; starting a new one cancels it.
+    @ObservationIgnored private var currentTask: Task<Void, Never>?
+    @ObservationIgnored private var currentQuery = ""
+    @ObservationIgnored private var nextPageNumber: Int?
 
     init(searchCharacters: SearchCharactersUseCase, debounce: Duration = defaultDebounce) {
         self.searchCharacters = searchCharacters
         self.debounce = debounce
     }
 
-    /// Starts a search for `query`, cancelling the one in flight (if any).
-    /// A cancelled search never updates `state`, so stale results are never shown.
+    /// Starts a search for `query`, cancelling whatever was in flight.
+    /// A cancelled task never updates `state`, so stale results are never shown.
     /// The returned task lets callers (tests) await completion.
     @discardableResult
     func search(_ query: String) -> Task<Void, Never> {
-        currentSearch?.cancel()
-        let search = Task { [weak self] in
-            guard let self else { return }
-            await self.performSearch(query)
+        currentQuery = query
+        return start { await $0.performSearch(query) }
+    }
+
+    /// Repeats the last search, e.g. after a failure.
+    @discardableResult
+    func retry() -> Task<Void, Never> {
+        search(currentQuery)
+    }
+
+    /// Loads and appends the next page of the current results, if there is one.
+    /// Returns nil when there is nothing to load (no more pages or already loading).
+    @discardableResult
+    func loadNextPage() -> Task<Void, Never>? {
+        guard
+            case .loaded(let characters, let nextPage) = state,
+            Self.canRequest(nextPage),
+            let pageNumber = nextPageNumber
+        else {
+            return nil
         }
-        currentSearch = search
-        return search
+        state = .loaded(characters: characters, nextPage: .loading)
+        let query = currentQuery
+        return start { await $0.performLoadNextPage(query: query, page: pageNumber, appendingTo: characters) }
+    }
+
+    // MARK: Private
+
+    private func start(_ operation: @escaping @MainActor (SearchViewModel) async -> Void) -> Task<Void, Never> {
+        currentTask?.cancel()
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await operation(self)
+        }
+        currentTask = task
+        return task
     }
 
     private func performSearch(_ query: String) async {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            nextPageNumber = nil
             state = .idle
             return
         }
@@ -55,12 +95,40 @@ final class SearchViewModel {
             // Debounce: if the user keeps typing, this task is cancelled here
             // before any request is made.
             try await Task.sleep(for: debounce)
-            let characters = try await searchCharacters.execute(query: query)
+            let page = try await searchCharacters.execute(query: query)
             guard !Task.isCancelled else { return }
-            state = characters.isEmpty ? .empty : .loaded(characters)
+            apply(page, appendingTo: [])
         } catch {
             guard !Task.isCancelled else { return }
             state = .failed(Self.message(for: error))
+        }
+    }
+
+    private func performLoadNextPage(query: String, page: Int, appendingTo characters: [RickAndMortyCharacter]) async {
+        do {
+            let nextPage = try await searchCharacters.execute(query: query, page: page)
+            guard !Task.isCancelled else { return }
+            apply(nextPage, appendingTo: characters)
+        } catch {
+            guard !Task.isCancelled else { return }
+            state = .loaded(characters: characters, nextPage: .failed(Self.message(for: error)))
+        }
+    }
+
+    private func apply(_ page: CharacterPage, appendingTo existing: [RickAndMortyCharacter]) {
+        nextPageNumber = page.nextPage
+        let characters = existing + page.characters
+        guard !characters.isEmpty else {
+            state = .empty
+            return
+        }
+        state = .loaded(characters: characters, nextPage: page.nextPage == nil ? .none : .available)
+    }
+
+    private static func canRequest(_ nextPage: NextPageState) -> Bool {
+        switch nextPage {
+        case .available, .failed: true
+        case .none, .loading: false
         }
     }
 

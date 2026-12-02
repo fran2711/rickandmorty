@@ -27,8 +27,8 @@ enum PreviewData {
     }
 
     private struct StubRepository: CharacterRepository {
-        func searchCharacters(named query: String) async throws -> [RickAndMortyCharacter] {
-            [rick]
+        func searchCharacters(named query: String, page: Int) async throws -> CharacterPage {
+            CharacterPage(characters: [rick], nextPage: nil)
         }
     }
 }

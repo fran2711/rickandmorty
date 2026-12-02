@@ -9,23 +9,34 @@ import Testing
 @Suite("SearchCharactersUseCase")
 struct SearchCharactersUseCaseTests {
 
-    @Test("returns the characters provided by the repository")
+    @Test("returns the page provided by the repository")
     func returnsRepositoryResults() async throws {
         // Arrange
-        let repository = CharacterRepositoryMock(result: .success([Fixtures.rick, Fixtures.morty]))
+        let expected = Fixtures.page([Fixtures.rick, Fixtures.morty], next: 2)
+        let repository = CharacterRepositoryMock(result: .success(expected))
         let useCase = SearchCharactersUseCase(repository: repository)
 
         // Act
-        let characters = try await useCase.execute(query: "smith")
+        let page = try await useCase.execute(query: "smith")
 
         // Assert
-        #expect(characters == [Fixtures.rick, Fixtures.morty])
-        #expect(await repository.receivedQueries == ["smith"])
+        #expect(page == expected)
+        #expect(await repository.requests == [SearchRequest(query: "smith", page: 1)])
+    }
+
+    @Test("forwards the requested page to the repository")
+    func forwardsPage() async throws {
+        let repository = CharacterRepositoryMock(result: .success(.empty))
+        let useCase = SearchCharactersUseCase(repository: repository)
+
+        _ = try await useCase.execute(query: "rick", page: 3)
+
+        #expect(await repository.requests == [SearchRequest(query: "rick", page: 3)])
     }
 
     @Test("trims surrounding whitespace before querying the repository")
     func trimsQuery() async throws {
-        let repository = CharacterRepositoryMock(result: .success([Fixtures.rick]))
+        let repository = CharacterRepositoryMock(result: .success(Fixtures.page([Fixtures.rick])))
         let useCase = SearchCharactersUseCase(repository: repository)
 
         _ = try await useCase.execute(query: "  rick \n")
@@ -33,15 +44,15 @@ struct SearchCharactersUseCaseTests {
         #expect(await repository.receivedQueries == ["rick"])
     }
 
-    @Test("returns no results and skips the repository for blank queries", arguments: ["", "   ", "\n\t"])
+    @Test("returns an empty page and skips the repository for blank queries", arguments: ["", "   ", "\n\t"])
     func blankQuerySkipsRepository(query: String) async throws {
-        let repository = CharacterRepositoryMock(result: .success([Fixtures.rick]))
+        let repository = CharacterRepositoryMock(result: .success(Fixtures.page([Fixtures.rick])))
         let useCase = SearchCharactersUseCase(repository: repository)
 
-        let characters = try await useCase.execute(query: query)
+        let page = try await useCase.execute(query: query)
 
-        #expect(characters.isEmpty)
-        #expect(await repository.receivedQueries.isEmpty)
+        #expect(page == .empty)
+        #expect(await repository.requests.isEmpty)
     }
 
     @Test("propagates repository errors")
