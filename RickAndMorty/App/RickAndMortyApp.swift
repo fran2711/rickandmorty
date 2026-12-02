@@ -9,9 +9,11 @@ import SwiftUI
 
 @main
 struct RickAndMortyApp: App {
+    @State private var searchViewModel = AppDependencies.makeSearchViewModel()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            SearchView(viewModel: searchViewModel)
         }
     }
 }
