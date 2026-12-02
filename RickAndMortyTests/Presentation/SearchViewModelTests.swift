@@ -214,7 +214,96 @@ struct SearchViewModelTests {
         await repository.waitForPendingRequest(for: "rick")
 
         #expect(viewModel.state == .loading)
+        #expect(!viewModel.isRefreshing)
         await repository.resolve("rick", with: Fixtures.page([Fixtures.rick]))
         await search.value
+    }
+
+    // MARK: Refreshing (typing over existing results)
+
+    /// Swapping the list for a spinner on every keystroke made it flicker. The previous results
+    /// stay on screen, flagged as refreshing, until the new search answers.
+    @Test("keeps the previous results on screen while a new search is in flight", .timeLimit(.minutes(1)))
+    func keepsResultsWhileRefreshing() async {
+        let repository = SuspendingCharacterRepository()
+        let viewModel = makeViewModel(repository: repository)
+        let firstSearch = viewModel.search("rick")
+        await repository.waitForPendingRequest(for: "rick")
+        await repository.resolve("rick", with: Fixtures.page([Fixtures.rick], next: 2))
+        await firstSearch.value
+
+        let refresh = viewModel.search("morty")
+        await repository.waitForPendingRequest(for: "morty")
+
+        #expect(viewModel.state == .loaded(characters: [Fixtures.rick], nextPage: .none))
+        #expect(viewModel.isRefreshing)
+
+        await repository.resolve("morty", with: Fixtures.page([Fixtures.morty]))
+        await refresh.value
+        #expect(viewModel.state == .loaded(characters: [Fixtures.morty], nextPage: .none))
+        #expect(!viewModel.isRefreshing)
+    }
+
+    /// Loading a page of the old results would cancel the search the user just started.
+    @Test("does not load a next page of the previous results while refreshing", .timeLimit(.minutes(1)))
+    func noNextPageWhileRefreshing() async {
+        let repository = SuspendingCharacterRepository()
+        let viewModel = makeViewModel(repository: repository)
+        let firstSearch = viewModel.search("rick")
+        await repository.waitForPendingRequest(for: "rick")
+        await repository.resolve("rick", with: Fixtures.page([Fixtures.rick], next: 2))
+        await firstSearch.value
+        let refresh = viewModel.search("morty")
+        await repository.waitForPendingRequest(for: "morty")
+
+        #expect(viewModel.loadNextPage() == nil)
+
+        await repository.resolve("morty", with: Fixtures.page([Fixtures.morty]))
+        await refresh.value
+        #expect(viewModel.state == .loaded(characters: [Fixtures.morty], nextPage: .none))
+    }
+
+    @Test("keeps the no-results state while searching again", .timeLimit(.minutes(1)))
+    func keepsEmptyWhileRefreshing() async {
+        let repository = SuspendingCharacterRepository()
+        let viewModel = makeViewModel(repository: repository)
+        let firstSearch = viewModel.search("zzz")
+        await repository.waitForPendingRequest(for: "zzz")
+        await repository.resolve("zzz", with: .empty)
+        await firstSearch.value
+
+        let refresh = viewModel.search("zzzz")
+        await repository.waitForPendingRequest(for: "zzzz")
+
+        #expect(viewModel.state == .empty)
+        #expect(viewModel.isRefreshing)
+        await repository.resolve("zzzz", with: .empty)
+        await refresh.value
+        #expect(!viewModel.isRefreshing)
+    }
+
+    @Test("a failed refresh replaces the previous results with the error")
+    func failedRefreshShowsError() async {
+        let viewModel = makeViewModel(repository: CharacterRepositoryMock(results: [
+            .success(Fixtures.page([Fixtures.rick])),
+            .failure(StubError())
+        ]))
+        await viewModel.search("rick").value
+
+        await viewModel.search("morty").value
+
+        #expect(viewModel.state == .failed(SearchViewModel.ErrorMessage.generic))
+        #expect(!viewModel.isRefreshing)
+    }
+
+    @Test("clearing the query while refreshing goes back to idle")
+    func clearingWhileRefreshing() async {
+        let viewModel = makeViewModel(repository: CharacterRepositoryMock(result: .success(Fixtures.page([Fixtures.rick]))))
+        await viewModel.search("rick").value
+
+        await viewModel.search("").value
+
+        #expect(viewModel.state == .idle)
+        #expect(!viewModel.isRefreshing)
     }
 }
