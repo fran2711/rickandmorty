@@ -132,10 +132,22 @@ final class SearchViewModel {
         }
     }
 
+    enum ErrorMessage {
+        static let generic = String(localized: "No se ha podido completar la búsqueda. Inténtalo de nuevo.")
+        static let offline = String(localized: "No hay conexión a internet.")
+        static let rateLimited = String(localized: "Hay demasiadas peticiones seguidas. Espera unos segundos y vuelve a intentarlo.")
+    }
+
+    private static let tooManyRequestsStatus = 429
+
     private static func message(for error: Error) -> String {
-        if let urlError = error as? URLError, urlError.code == .notConnectedToInternet {
-            return String(localized: "No hay conexión a internet.")
+        switch error {
+        case let urlError as URLError where urlError.code == .notConnectedToInternet:
+            ErrorMessage.offline
+        case let networkError as NetworkError where networkError == .httpStatus(tooManyRequestsStatus):
+            ErrorMessage.rateLimited
+        default:
+            ErrorMessage.generic
         }
-        return String(localized: "No se ha podido completar la búsqueda. Inténtalo de nuevo.")
     }
 }
