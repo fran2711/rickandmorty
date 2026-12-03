@@ -13,7 +13,7 @@ App iOS en SwiftUI para buscar personajes de Rick and Morty por nombre y ver su 
 [The Rick and Morty API](https://rickandmortyapi.com/documentation) — gratuita y sin clave.
 
 - Endpoint usado: `GET https://rickandmortyapi.com/api/character?name={query}&page={n}`
-- Si ningún personaje coincide, la API responde **404** con `{"error": "There is nothing here"}`. La app lo trata como "sin resultados", no como error.
+- Si ningún personaje coincide, la API responde **404** con `{"error": "There is nothing here"}`. La app lo trata como "sin resultados", no como error. Solo ese cuerpo: cualquier otro 404 (una ruta que cambia, la página HTML de un proxy) es un error HTTP y no se cachea, para no esconder una caída tras «sin resultados» durante todo el TTL.
 - Los resultados vienen en páginas de 20; `info.next` indica si hay más.
 
 ## Cómo ejecutarla
@@ -81,6 +81,7 @@ Los DTOs de la API no salen de la capa Data: la UI solo ve entidades de dominio.
 - **Memoria:** imágenes ya decodificadas en un `NSCache`; una fila que se recrea pinta su imagen en el primer frame.
 - **Disco:** `URLSession.images` con un `URLCache` de 200 MB en `Caches/images`. Los avatares son `immutable`, así que sobreviven a relanzamientos sin volver a la red.
 - **Peticiones duplicadas:** varias filas que piden la misma URL a la vez comparten una sola descarga (`actor` con las tareas en curso).
+- **Descargas abandonadas:** si todas las filas que esperan una descarga que aún está en cola se cancelan (scroll rápido, búsqueda nueva), la descarga sale de la cola sin llegar a la red y no retrasa los avatares visibles. Una descarga ya empezada termina y queda en cache para la próxima vez.
 - **Máximo 4 descargas simultáneas:** los avatares salen del mismo host que la búsqueda, y la API responde **429 (Too Many Requests)** a las ráfagas. Si aun así llega un 429, el usuario ve «Hay demasiadas peticiones seguidas…» con el botón de reintento, en vez de un error genérico.
 - **Decodificación fuera del hilo principal** (`byPreparingForDisplay`), para que el scroll no la pague.
 - Presentation solo conoce el protocolo `ImageLoading` (inyectado por el entorno de SwiftUI); la implementación vive en Data y se conecta en `AppDependencies`.
@@ -88,6 +89,7 @@ Los DTOs de la API no salen de la capa Data: la UI solo ve entidades de dominio.
 ### Paginación y reintento
 
 - Al llegar al final de la lista se pide la página siguiente y se añade a los resultados. Comparte la misma `Task` cancelable que la búsqueda: si el usuario busca otra cosa, la página pendiente se descarta.
+- El repositorio rechaza (sin cachearla) una página cuyo `info.next` no avanza respecto a la pedida, así la lista nunca vuelve a pedir la misma página en bucle. Al añadir una página se descartan los personajes que ya están en la lista, porque `List` necesita identificadores únicos.
 - Si falla la búsqueda, el estado de error ofrece **Reintentar**; si falla una página siguiente, se mantienen los resultados y aparece un botón de reintento al final.
 
 ### Concurrencia
@@ -104,9 +106,9 @@ Hechos con **Swift Testing** (`RickAndMortyTests/`). El UI test usa XCTest, que 
 | `SearchCharactersUseCaseTests` | Domain con repositorio mockeado: delega la query, recorta espacios, ignora queries vacías y propaga errores. |
 | `CharacterSearchCacheTests` | Acierto antes de expirar, fallo tras el TTL, normalización de claves, separación por query y página, purga de caducadas, restauración desde disco (válidas, caducadas y datos corruptos). |
 | `FileCacheStoreTests` | Lectura sin archivo e ida y vuelta escribiendo en disco. |
-| `DefaultCharacterRepositoryTests` | Uso de cache sin red, cache por página, nueva petición tras expirar, URL de búsqueda, siguiente página, 404 → vacío, errores HTTP y de decodificación, no cachear fallos. |
-| `SearchViewModelTests` | Estados idle/loading/loaded/empty/failed, resultados previos visibles mientras se refresca, mensaje específico ante un 429, reintento, paginación (añadir, fallo recuperable, sin más páginas) y descarte de resultados obsoletos al cancelar búsquedas y páginas. |
-| `CachedImageLoaderTests` | Descarga y decodifica, sirve desde memoria sin segunda petición, comparte la descarga entre peticiones simultáneas, limita las descargas concurrentes, no cachea fallos HTTP ni datos que no son imagen. |
+| `DefaultCharacterRepositoryTests` | Uso de cache sin red, cache por página, nueva petición tras expirar, URL de búsqueda, siguiente página, 404 «nothing here» → vacío, cualquier otro 404 → error sin cachear, `next` que no avanza → error sin cachear, errores HTTP y de decodificación, no cachear fallos. |
+| `SearchViewModelTests` | Estados idle/loading/loaded/empty/failed, resultados previos visibles mientras se refresca, mensaje específico ante un 429, reintento, paginación (añadir, sin duplicar personajes, fallo recuperable, sin más páginas) y descarte de resultados obsoletos al cancelar búsquedas y páginas. |
+| `CachedImageLoaderTests` | Descarga y decodifica, sirve desde memoria sin segunda petición, comparte la descarga entre peticiones simultáneas, limita las descargas concurrentes, saca de la cola las descargas que ya nadie espera (y mantiene las que alguien sigue esperando), no cachea fallos HTTP ni datos que no son imagen. |
 | `URLSessionConfigurationTests` | La sesión de la API no usa `URLCache`; la de imágenes tiene cache en disco. |
 | `UITestingHTTPClientTests` | Que la fixture offline de los UI tests filtra por nombre, pagina y responde como el 404 real. |
 | `RickAndMortyUITests` | Caja negra sobre la app: arranque, búsqueda con resultados filtrados, la lista no desaparece al seguir escribiendo, paginación al llegar al final de la lista, navegación al detalle y estado sin resultados. |

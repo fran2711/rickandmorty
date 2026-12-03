@@ -14,6 +14,9 @@ import UIKit
 /// - In flight: concurrent requests for the same URL share one download.
 /// - Throttling: at most `maxConcurrentDownloads` at a time; the API answers HTTP 429 to bursts
 ///   (a page brings 20 avatars from the same host as the search endpoint).
+/// - Abandoned work: a download still queued for a slot is dropped when every row waiting for
+///   it is cancelled (fast scrolling, a new search), so it never delays the visible rows.
+///   A download that already started finishes and lands in the cache for the next time.
 /// - Disk: handled by the `URLCache` of the injected client's session (`URLSession.images`).
 /// - Decoding happens off the main thread (`byPreparingForDisplay`), so scrolling never pays for it.
 actor CachedImageLoader {
@@ -21,12 +24,29 @@ actor CachedImageLoader {
 
     private static let logger = Logger(subsystem: "com.franlucena.RickAndMorty", category: "Images")
 
+    private struct PendingDownload {
+        let id: Int
+        let task: Task<UIImage, Error>
+        let consumers: Int
+
+        func with(consumers: Int) -> PendingDownload {
+            PendingDownload(id: id, task: task, consumers: consumers)
+        }
+    }
+
+    private struct SlotWaiter {
+        let downloadID: Int
+        /// Resumed with `true` when the slot is handed over, `false` when the download is dropped.
+        let continuation: CheckedContinuation<Bool, Never>
+    }
+
     private let client: HTTPClient
     private let memoryCache: DecodedImageCache
     private let maxConcurrentDownloads: Int
-    private var inFlight: [URL: Task<UIImage, Error>] = [:]
+    private var inFlight: [URL: PendingDownload] = [:]
+    private var nextDownloadID = 0
     private var activeDownloads = 0
-    private var downloadSlotWaiters: [CheckedContinuation<Void, Never>] = []
+    private var slotWaiters: [SlotWaiter] = []
 
     init(
         client: HTTPClient,
@@ -47,45 +67,92 @@ actor CachedImageLoader {
         if let cached = memoryCache.image(for: url) {
             return cached
         }
+        let download = joinDownload(for: url)
+        return try await withTaskCancellationHandler {
+            try await download.task.value
+        } onCancel: {
+            Task { await self.consumerCancelled(url: url, downloadID: download.id) }
+        }
+    }
+
+    /// Downloads waiting for a slot. Internal so tests can observe the queue.
+    var queuedDownloadCount: Int { slotWaiters.count }
+
+    /// Callers waiting on the download of `url`. Internal so tests can observe it.
+    func consumerCount(for url: URL) -> Int {
+        inFlight[url]?.consumers ?? 0
+    }
+
+    // MARK: In flight
+
+    private func joinDownload(for url: URL) -> PendingDownload {
         if let pending = inFlight[url] {
-            return try await pending.value
+            let joined = pending.with(consumers: pending.consumers + 1)
+            inFlight[url] = joined
+            return joined
         }
-
-        // Unstructured on purpose: if the view that asked goes away (fast scrolling),
-        // the download still finishes and lands in the cache for the next time.
-        let client = client
-        let download = Task {
-            await self.acquireDownloadSlot()
-            defer { self.releaseDownloadSlot() }
-            return try await Self.download(url, using: client)
-        }
+        let id = nextDownloadID
+        nextDownloadID += 1
+        let download = PendingDownload(id: id, task: startDownload(url, id: id), consumers: 1)
         inFlight[url] = download
-        defer { inFlight[url] = nil }
+        return download
+    }
 
-        do {
-            let image = try await download.value
-            memoryCache.insert(image, for: url)
-            return image
-        } catch {
-            Self.logger.error("Image download failed for \(url.absoluteString, privacy: .public): \(String(describing: error), privacy: .public)")
-            throw error
+    /// Unstructured on purpose: once started, the download outlives the row that asked for it,
+    /// so the image still reaches the cache. Only a download that is still queued can be dropped.
+    private func startDownload(_ url: URL, id: Int) -> Task<UIImage, Error> {
+        let client = client
+        return Task {
+            defer { self.removeInFlight(url, downloadID: id) }
+            guard await self.acquireDownloadSlot(for: id) else {
+                throw CancellationError()
+            }
+            defer { self.releaseDownloadSlot() }
+            do {
+                let image = try await Self.download(url, using: client)
+                self.memoryCache.insert(image, for: url)
+                return image
+            } catch {
+                Self.logger.error("Image download failed for \(url.absoluteString, privacy: .public): \(String(describing: error), privacy: .public)")
+                throw error
+            }
         }
+    }
+
+    private func consumerCancelled(url: URL, downloadID: Int) {
+        guard let pending = inFlight[url], pending.id == downloadID else { return }
+        let remaining = pending.consumers - 1
+        guard remaining == 0, let index = slotWaiters.firstIndex(where: { $0.downloadID == downloadID }) else {
+            inFlight[url] = pending.with(consumers: remaining)
+            return
+        }
+        // Nobody wants it any more and it has not started: leave the queue without using a slot.
+        inFlight[url] = nil
+        slotWaiters.remove(at: index).continuation.resume(returning: false)
+    }
+
+    private func removeInFlight(_ url: URL, downloadID: Int) {
+        guard inFlight[url]?.id == downloadID else { return }
+        inFlight[url] = nil
     }
 
     // MARK: Throttling
 
-    private func acquireDownloadSlot() async {
+    /// Returns false if the download was dropped while waiting for a slot.
+    private func acquireDownloadSlot(for downloadID: Int) async -> Bool {
         guard activeDownloads >= maxConcurrentDownloads else {
             activeDownloads += 1
-            return
+            return true
         }
         // The slot is handed over by `releaseDownloadSlot`, so `activeDownloads` stays the same.
-        await withCheckedContinuation { downloadSlotWaiters.append($0) }
+        return await withCheckedContinuation {
+            slotWaiters.append(SlotWaiter(downloadID: downloadID, continuation: $0))
+        }
     }
 
     private func releaseDownloadSlot() {
-        guard downloadSlotWaiters.isEmpty else {
-            downloadSlotWaiters.removeFirst().resume()
+        guard slotWaiters.isEmpty else {
+            slotWaiters.removeFirst().continuation.resume(returning: true)
             return
         }
         activeDownloads -= 1

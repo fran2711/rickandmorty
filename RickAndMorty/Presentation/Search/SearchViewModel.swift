@@ -139,7 +139,9 @@ final class SearchViewModel {
     private func apply(_ page: CharacterPage, appendingTo existing: [RickAndMortyCharacter]) {
         isRefreshing = false
         nextPageNumber = page.nextPage
-        let characters = existing + page.characters
+        // Skip characters already listed: `List` needs unique identifiers.
+        let listedIDs = Set(existing.map(\.id))
+        let characters = existing + page.characters.filter { !listedIDs.contains($0.id) }
         guard !characters.isEmpty else {
             state = .empty
             return
