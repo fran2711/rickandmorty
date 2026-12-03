@@ -8,6 +8,7 @@ import Foundation
 /// Talks to https://rickandmortyapi.com. Results come in pages of 20.
 struct CharacterRemoteDataSource: Sendable {
     static let defaultBaseURL = URL(string: "https://rickandmortyapi.com/api")
+    private static let notFoundStatus = 404
 
     private let client: HTTPClient
     private let baseURL: URL?
@@ -24,8 +25,9 @@ struct CharacterRemoteDataSource: Sendable {
         switch response.statusCode {
         case 200..<300:
             return try decodePage(from: data)
-        case 404:
+        case Self.notFoundStatus where APIErrorDTO.isNoMatchesAnswer(data):
             // The API answers 404 {"error": "There is nothing here"} when no character matches.
+            // Any other 404 is a real failure and must not be cached as "no results".
             return .empty
         default:
             throw NetworkError.httpStatus(response.statusCode)

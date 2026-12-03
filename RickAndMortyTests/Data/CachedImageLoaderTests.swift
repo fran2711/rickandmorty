@@ -55,7 +55,7 @@ struct CachedImageLoaderTests {
     func limitsConcurrentDownloads() async throws {
         let client = GatedHTTPClient(body: Self.pngData)
         let loader = CachedImageLoader(client: client, maxConcurrentDownloads: 2)
-        let urls = (1...5).map { URL(string: "https://rickandmortyapi.com/api/character/avatar/\($0).jpeg")! }
+        let urls = (1...5).map(Self.avatarURL)
 
         try await withThrowingTaskGroup(of: Void.self) { group in
             for url in urls {
@@ -69,6 +69,57 @@ struct CachedImageLoaderTests {
             try await group.waitForAll()
         }
         #expect(await client.requestCount == 5)
+    }
+
+    /// Fast scrolling or a new search cancels rows whose avatars are still queued behind the
+    /// download limit. Those downloads must leave the queue instead of delaying the visible rows.
+    @Test("a queued download whose only row went away never reaches the network")
+    func dropsAbandonedQueuedDownload() async throws {
+        let client = GatedHTTPClient(body: Self.pngData)
+        let loader = CachedImageLoader(client: client, maxConcurrentDownloads: 1)
+        let visible = Self.avatarURL(1)
+        let abandoned = Self.avatarURL(2)
+
+        let visibleRow = Task { try await loader.image(for: visible) }
+        await client.waitForRequests(1)
+        let abandonedRow = Task { try await loader.image(for: abandoned) }
+        await loader.waitUntilQueued(1)
+
+        abandonedRow.cancel()
+        await loader.waitUntilQueued(0)
+        await client.open()
+        _ = try await visibleRow.value
+        _ = try? await abandonedRow.value
+
+        #expect(await client.requestedURLs == [visible])
+        #expect(loader.cachedImage(for: abandoned) == nil)
+        // The URL is not stuck: the next row that needs it downloads it.
+        _ = try await loader.image(for: abandoned)
+        #expect(await client.requestedURLs == [visible, abandoned])
+    }
+
+    @Test("a queued download shared by two rows still runs when only one of them goes away")
+    func keepsQueuedDownloadWhileSomeoneWaits() async throws {
+        let client = GatedHTTPClient(body: Self.pngData)
+        let loader = CachedImageLoader(client: client, maxConcurrentDownloads: 1)
+        let visible = Self.avatarURL(1)
+        let shared = Self.avatarURL(2)
+
+        let visibleRow = Task { try await loader.image(for: visible) }
+        await client.waitForRequests(1)
+        let leavingRow = Task { try await loader.image(for: shared) }
+        let stayingRow = Task { try await loader.image(for: shared) }
+        await loader.waitUntilQueued(1)
+        await loader.waitUntilConsumers(2, for: shared)
+
+        leavingRow.cancel()
+        await client.open()
+        _ = try await visibleRow.value
+        _ = try? await leavingRow.value
+
+        let image = try await stayingRow.value
+        #expect(image.size == CGSize(width: 4, height: 4))
+        #expect(await client.requestedURLs == [visible, shared])
     }
 
     @Test("a failed download is not cached, so the next request retries", arguments: [404, 500])
@@ -91,6 +142,10 @@ struct CachedImageLoaderTests {
         #expect(loader.cachedImage(for: url) == nil)
     }
 
+    private static func avatarURL(_ id: Int) -> URL {
+        URL(string: "https://rickandmortyapi.com/api/character/avatar/\(id).jpeg")!
+    }
+
     /// 4×4 pixels: scale 1 so the decoded size does not depend on the simulator's screen scale.
     private static let pngData: Data = {
         let format = UIGraphicsImageRendererFormat()
@@ -107,14 +162,16 @@ private actor GatedHTTPClient: HTTPClient {
     private let body: Data
     private var isOpen = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
-    private(set) var requestCount = 0
+    private(set) var requestedURLs: [URL] = []
 
     init(body: Data) {
         self.body = body
     }
 
+    var requestCount: Int { requestedURLs.count }
+
     func data(from url: URL) async throws -> (Data, HTTPURLResponse) {
-        requestCount += 1
+        requestedURLs.append(url)
         if !isOpen {
             await withCheckedContinuation { waiters.append($0) }
         }
@@ -134,5 +191,21 @@ private actor GatedHTTPClient: HTTPClient {
         isOpen = true
         waiters.forEach { $0.resume() }
         waiters = []
+    }
+}
+
+private extension CachedImageLoader {
+    /// Suspends until exactly `count` downloads are waiting for a slot.
+    func waitUntilQueued(_ count: Int) async {
+        while queuedDownloadCount != count {
+            await Task.yield()
+        }
+    }
+
+    /// Suspends until `count` rows are waiting on the download of `url`.
+    func waitUntilConsumers(_ count: Int, for url: URL) async {
+        while consumerCount(for: url) != count {
+            await Task.yield()
+        }
     }
 }

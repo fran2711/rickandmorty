@@ -132,6 +132,20 @@ struct SearchViewModelTests {
         ])
     }
 
+    /// SwiftUI's `List` needs unique identifiers; a page that repeats characters must not duplicate rows.
+    @Test("appending a page skips characters that are already in the list")
+    func loadNextPageSkipsDuplicates() async {
+        let viewModel = makeViewModel(repository: CharacterRepositoryMock(results: [
+            .success(Fixtures.page([Fixtures.rick], next: 2)),
+            .success(Fixtures.page([Fixtures.rick, Fixtures.morty]))
+        ]))
+        await viewModel.search("smith").value
+
+        await viewModel.loadNextPage()?.value
+
+        #expect(viewModel.state == .loaded(characters: [Fixtures.rick, Fixtures.morty], nextPage: .none))
+    }
+
     @Test("a failed next page keeps the results and can be retried")
     func loadNextPageFailureIsRecoverable() async {
         let repository = CharacterRepositoryMock(results: [

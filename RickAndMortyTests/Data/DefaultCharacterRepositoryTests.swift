@@ -42,7 +42,7 @@ struct DefaultCharacterRepositoryTests {
 
     @Test("requests the character endpoint filtered by name and page")
     func buildsSearchURL() async throws {
-        let client = HTTPClientStub()
+        let client = HTTPClientStub(body: Fixtures.lastPageJSON)
         let repository = makeRepository(client: client)
 
         _ = try await repository.searchCharacters(named: "rick sanchez", page: 2)
@@ -66,7 +66,7 @@ struct DefaultCharacterRepositoryTests {
 
     @Test("caches each page separately")
     func cachesPerPage() async throws {
-        let client = HTTPClientStub()
+        let client = HTTPClientStub(body: Fixtures.lastPageJSON)
         let repository = makeRepository(client: client)
 
         _ = try await repository.searchCharacters(named: "rick", page: 1)
@@ -97,6 +97,42 @@ struct DefaultCharacterRepositoryTests {
         let page = try await repository.searchCharacters(named: "zzzz", page: 1)
 
         #expect(page == .empty)
+    }
+
+    /// Only the API's own "no matches" answer means empty. A 404 from a moved route or a proxy
+    /// is a failure: caching it as "no results" would hide the outage for the whole TTL.
+    @Test("treats any other 404 as an error and does not cache it", arguments: [
+        Data(),
+        Data("<html><body>Not Found</body></html>".utf8),
+        Data(#"{ "error": "Route not found" }"#.utf8)
+    ])
+    func unrelatedNotFoundThrows(body: Data) async {
+        let client = HTTPClientStub(statusCode: 404, body: body)
+        let repository = makeRepository(client: client)
+
+        await #expect(throws: NetworkError.httpStatus(404)) {
+            try await repository.searchCharacters(named: "rick", page: 1)
+        }
+        await #expect(throws: NetworkError.httpStatus(404)) {
+            try await repository.searchCharacters(named: "rick", page: 1)
+        }
+        #expect(await client.requestCount == 2)
+    }
+
+    /// A `next` link that does not move forward would make the list request (and append)
+    /// the same page again and again.
+    @Test("rejects a next page that does not come after the requested one, without caching it")
+    func rejectsNonAdvancingCursor() async {
+        // `firstPageJSON` points to page 2, so it is not a valid answer for page 2 or 3.
+        let client = HTTPClientStub(body: Fixtures.firstPageJSON)
+        let repository = makeRepository(client: client)
+
+        for requestedPage in [2, 3, 2] {
+            await #expect(throws: NetworkError.invalidResponse) {
+                try await repository.searchCharacters(named: "rick", page: requestedPage)
+            }
+        }
+        #expect(await client.requestCount == 3)
     }
 
     @Test("throws an HTTP status error for other failing status codes")
